@@ -23,6 +23,7 @@ class unzip_zip:
 
         blocks = [b for b in clean_text.split("|") if b]
 
+        file_type_ext = ".txt"
         if len(file_type_zip) == 5:
             file_type_ext = self.wich_file_type(blocks.pop(0))
                 
@@ -38,6 +39,7 @@ class unzip_zip:
 
     def wich_file_type(self, file_type):
         zip_file_type_d = {
+            "zzzip": ".dir",
             "zpziz": ".txt",
             "zppaz": ".pdf",
             "zizzp": ".docx",

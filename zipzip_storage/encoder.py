@@ -20,6 +20,7 @@ class zip_zip:
     def zip_file_type(self, file_type):
         #only combinations of z-i-p-a max 5 letters
             zip_file_type_d = {
+            ".dir": "zzzip",
             ".txt": "zpziz",
             ".pdf": "zppaz",
             ".docx": "zizzp",

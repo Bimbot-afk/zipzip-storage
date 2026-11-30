@@ -1,6 +1,9 @@
 import os
 import sys
 import cmd
+import tarfile
+import io
+import shutil
 from pathlib import Path
 from .decoder import unzip_zip as uz
 from .encoder import zip_zip as zz
@@ -44,8 +47,12 @@ class zipzip(cmd.Cmd):
         files = {}
         for item in os.listdir("."):
             i+=1
-            files[str(i)] = Path(item).absolute()
-            print(f"{colors('YELLOW')}# {i} {colors('RESET')}{item}")
+            p = Path(item)
+            files[str(i)] = p.absolute()
+            if p.is_dir():
+                print(f"{colors('GREEN')}{i} {colors('RESET')}{item}{colors('GREEN')}{' <dir>'}{colors('RESET')}")
+            else:
+                print(f"{colors('YELLOW')}# {i} {colors('RESET')}{item}")
         
         self.current_files = files
 
@@ -53,12 +60,16 @@ class zipzip(cmd.Cmd):
         """Selects a file to zip or unzip"""
         files = self.current_files
         if not files:
-            print(f"{colors('RED')}'check with 'ls' first ;){colors('RESET')}")
+            print(f"{colors('RED')}Check with 'ls' first ;){colors('RESET')}")
             return
         total_files = len(files)
-        file_index = int(arg.strip()) - 1
+        try:
+            file_index = int(arg.strip())
+        except ValueError:
+            print(f"{colors('RED')}'{arg}' is not a valid file number{colors('RESET')}")
+            return
 
-        if file_index < 0 or file_index >= total_files:
+        if file_index < 1 or file_index > total_files:
             print(f"{colors('RED')}'{arg}' is not a valid file number{colors('RESET')}")
             return 
         
@@ -80,9 +91,10 @@ class zipzip(cmd.Cmd):
     def do_cd(self, folder):
         """Change directory"""
         try: 
-            os.chdir(folder)
+            os.chdir(folder.strip())
+            self.current_files = {}
             print(f"{colors('CYAN')}Current Folder: {Path.cwd()}{colors('RESET')}")
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError, PermissionError):
             print(f"{colors('RED')}Folder not found{colors('RESET')}")
 
 
@@ -94,21 +106,32 @@ class zipzip(cmd.Cmd):
 def zip_file(path, arg):
     path_zip = Path(path)
     args_list = arg.split()
+    is_dir = path_zip.is_dir()
 
-    with open(path_zip, "rb") as file:
-        data = file.read()
+    if is_dir:
+        file_type = ".dir"
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as tar:
+            tar.add(str(path_zip), arcname=path_zip.name)
+        data = buffer.getvalue()
+    else:
+        file_type = path_zip.suffix.lower()
+        with open(path_zip, "rb") as file:
+            data = file.read()
 
     encoder_instance = zz(data)
     ids = encoder_instance.zip_ids(data)
-    file_type = path_zip.suffix
-    file_type = file_type.lower()
     zipped_file = encoder_instance.zipper(ids, file_type)
 
     file_name = path_zip.name
 
-    new_zip_path = path_zip.with_suffix(".zipzip")
+    new_zip_path = (
+        path_zip.parent / f"{path_zip.name}.zipzip"
+        if is_dir
+        else path_zip.with_suffix(".zipzip")
+    )
 
-    if  "-l" in args_list:
+    if "-l" in args_list:
         zl(zipped_file, file_name)
 
     with open(new_zip_path, "wb") as file:
@@ -127,9 +150,12 @@ def zip_file(path, arg):
 
     if "-r" not in args_list:
         try:
-            os.remove(path_zip)
+            if is_dir:
+                shutil.rmtree(path_zip)
+            else:
+                os.remove(path_zip)
         except FileNotFoundError:
-            print(f"{colors('RED')}'{zipped_path}' already deleted{colors('RESET')}")
+            print(f"{colors('RED')}'{path_zip}' already deleted{colors('RESET')}")
 
 
 def un_zip(path, key, arg):
@@ -147,11 +173,15 @@ def un_zip(path, key, arg):
     except ValueError as e:
         print(f"{colors('RED')}{e}{colors('RESET')}")
         return
-    
-    recovered_path = zipped_path.with_suffix(ext)
 
-    with open(recovered_path, "wb") as file:
-        file.write(recover_bytes)
+    if ext == ".dir":
+        with tarfile.open(fileobj=io.BytesIO(recover_bytes), mode="r:") as tar:
+            tar.extractall(path=zipped_path.parent)
+        recovered_path = zipped_path.with_suffix("")
+    else:
+        recovered_path = zipped_path.with_suffix(ext)
+        with open(recovered_path, "wb") as file:
+            file.write(recover_bytes)
 
     print(f"{colors('CYAN')}File successfully recovered to: {recovered_path}{colors('RESET')}")
 
