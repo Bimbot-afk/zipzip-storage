@@ -1,6 +1,6 @@
 <div align="center">
 
-# ZIPZIP (`zip_zip`)
+# ZIPZIP... zap? (`zip_zip`)
 
 **Why shrink files when you can transform them into millions of `"zip"` and `"zap"`?**
 
