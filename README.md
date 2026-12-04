@@ -70,7 +70,7 @@ flowchart LR
 
 ### Supported File-Type Headers
 
-`.txt`, `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.jpg`, `.png`, `.mp3`, `.mp4`, `.zip`, `.html`, `.css`, `.js`, `.py`, `.json` _(unlisted extensions default to `.txt`)_.
+`.dir` _(folders archived via `tarfile`)_, `.txt`, `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.jpg`, `.png`, `.mp3`, `.mp4`, `.zip`, `.html`, `.css`, `.js`, `.py`, `.json` _(unlisted extensions default to `.txt`)_.
 
 ---
 
@@ -80,7 +80,7 @@ Requires **Python 3.8+**. Clone the repository and install the package (using a 
 
 ```bash
 git clone https://github.com/Bimbot-afk/zipzip-storage.git
-cd zip_zip
+cd zipzip-storage
 python -m venv venv
 source venv/bin/activate   # On Windows: venv\Scripts\activate
 pip install -e .
@@ -105,14 +105,16 @@ zipzip
 | `zap <num>`   | Selects a file by its number from `ls`                                      |
 | `chezip`      | Displays the currently selected file                                        |
 | `cleanzip`    | Clears the current file selection                                           |
-| `zip`         | Encodes the selected file to `.zipzip` and prints the decryption key        |
-| `zip -l`      | Encodes the selected file and generates a `.aiff` audio preview             |
-| `unzip`       | Prompts for the decryption key and restores the selected `.zipzip` file     |
+| `zip`         | Encodes the selected file or folder to `.zipzip` and prints the decryption key |
+| `zip -l`      | Encodes and generates a `.aiff` audio preview                                  |
+| `zip -r`      | Encodes and keeps the original file/folder (flags can be combined: `zip -l -r`) |
+| `unzip`       | Prompts for the decryption key and restores the selected `.zipzip` file/folder |
+| `unzip -r`    | Restores the file/folder and keeps the `.zipzip` file                          |
 | `help` / `?`  | Lists all available commands                                                |
 | `exitzip`     | Exits the CLI                                                               |
 
 > [!WARNING]
-> `zip` deletes the original file after writing the `.zipzip` output, and `unzip` deletes the `.zipzip` file after restoring the original. Make sure to **save your decryption key**!
+> By default, `zip` deletes the original file/folder after writing the `.zipzip` output, and `unzip` deletes the `.zipzip` file after restoring it (pass `-r` to keep them). Make sure to **save your decryption key**!
 
 ### Example Session
 
@@ -169,7 +171,8 @@ zip_zip/
     ├── main.py                 # Interactive `cmd.Cmd` CLI (`zipzip`)
     ├── encoder.py              # `zip_zip` class: key shuffling, header & encoding
     ├── decoder.py              # `unzip_zip` class: header detection & decoding
-    └── zip_listen.py           # `zip_listen` class: TTS audio preview (`.aiff`)
+    ├── zip_listen.py           # `zip_listen` class: TTS audio preview (`.aiff`)
+    └── cutezip.py              # ANSI colors & ASCII banner helpers
 ```
 
 ---
