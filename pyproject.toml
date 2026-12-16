@@ -6,15 +6,32 @@ build-backend = "setuptools.build_meta"
 name = "zip-zip-storage"
 version = "1.0.0"
 description = "An actual and real zip zip storage system"
+readme = "README.md"
 requires-python = ">=3.8"
+authors = [
+    { name = "Bimbot-afk", email = "emar092009@gmail.com" }
+]
+keywords = ["zip", "zipzip", "encoder", "decoder", "cli"]
+classifiers = [
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
 dependencies = [
     "pyttsx3"
 ]
 
+[project.urls]
+Homepage = "https://github.com/Bimbot-afk/zipzip-storage"
+Repository = "https://github.com/Bimbot-afk/zipzip-storage"
+Issues = "https://github.com/Bimbot-afk/zipzip-storage/issues"
+
 [project.scripts]
 zipzip = "zipzip_storage.main:main"
-
-
 
 [tool.setuptools.packages.find]
 include = ["zipzip_storage*"]

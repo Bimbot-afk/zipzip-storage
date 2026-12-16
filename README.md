@@ -1,184 +1,100 @@
-<div align="center">
+# ZIPZIP... zap?
 
-# ZIPZIP... zap? (`zip_zip`)
+An actual and real storage system written in Python that does the exact opposite of a normal `.zip`. Instead of making your files smaller, it turns every single byte into a bunch of `zip` and `zap` words and saves them into a `.zipzip` file.
 
-**Why shrink files when you can transform them into millions of `"zip"` and `"zap"`?**
+Even though it's a joke format, it is completely lossless. You can zip files or whole folders and get them back byte for byte with the original extension, as long as you don't lose your decryption key.
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Format](https://img.shields.io/badge/Format-.zipzip-FFCC00?style=for-the-badge)
-![Lossless](https://img.shields.io/badge/100%25-Lossless-00C853?style=for-the-badge)
-![CLI](https://img.shields.io/badge/Interactive-CLI-FF6F00?style=for-the-badge)
-![Zips?](https://img.shields.io/badge/Zips%20per%20line-67-9C27B0?style=for-the-badge)
+## What it does
 
-_A lossless, key-encrypted binary encoder, decoder, and interactive CLI that turns any file (PDFs, images, text, audio, or binaries) into an endless sea of `zip` and `zap` — and even lets you listen to it._
+- Turns any file or folder into a `.zipzip` text file full of `zip` and `zap` (67 per line).
+- Generates a random 6-character hex key every time you zip something, used to shuffle the byte mapping.
+- Adds a tiny encrypted signature so `unzip` tells you if the key is wrong instead of spitting out a broken file.
+- Saves a 5-letter header at the start of the file so `unzip` already knows the original extension (or if it was a folder).
+- Includes an interactive terminal CLI (`zipzip`) with colors, basic navigation, and file selection.
+- Optional audio preview (`zip -l`) using `pyttsx3` that reads a few random `zip`/`zap` blocks out loud into a `.aiff` file.
 
-</div>
+## How it works
 
----
+1. When you run `zip`, it reads the raw bytes of the file (or packs a folder in memory with `tarfile`).
+2. It generates a random key and shuffles all 256 byte values (`0` to `255`) using that key as the seed. It also prepends a short signature (`zipzapzip`) to the bytes before mapping them, so the decoder can check if the key matches later.
+3. At the top of the `.zipzip` file, it writes a 5-letter code made of `z`, `i`, `p`, and `a` representing the file type, followed by `|`.
+4. Each byte ID `N` gets written as `N` random `zip` (80%) or `zap` (20%) words, plus a final `zip|`. Since both `zip` and `zap` are 3 letters long, the randomness doesn't break decoding.
+5. On `unzip`, it strips newlines, reads the 5-letter type header, splits by `|`, calculates `(len(block) // 3) - 1` for each block, and maps everything back with your key. If the decrypted bytes don't start with `zipzapzip`, it rejects the key.
 
-## What is `zipzip`?
+Supported file type headers: `.dir` (folders), `.txt`, `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.jpg`, `.png`, `.mp3`, `.mp4`, `.zip`, `.html`, `.css`, `.js`, `.py`, `.json`. Anything else defaults to `.txt`.
 
-**`zipzip`** is a reversible, lossless binary encoding system written in Python. Instead of making your files smaller like a traditional `.zip` archive, **`zipzip` goes in the exact opposite direction**: it shuffles the byte space using a generated decryption key, tags the file with a 5-letter file-type signature, and turns every raw byte (`0`–`255`) into sequences of `"zip"` and `"zap"` delimited by `"|"`.
+## Setup
 
-When decoded with the matching key, the original file is reconstructed **byte-for-byte with its original extension automatically restored**.
-
----
-
-## Features
-
-- **100% Lossless Reconstruction:** Every byte is recovered identically.
-- **Key-Based Byte Shuffling:** Each encoding generates a unique 6-character hex decryption key (`secrets.token_hex(3)`) used to shuffle the `0..255` byte mapping.
-- **Automatic File-Type Detection:** Embeds a 5-character `z/i/p/a` header so `unzip` automatically knows which extension to restore.
-- **Interactive CLI (`zipzip`):** Built with Python's `cmd.Cmd`, featuring directory navigation (`cd`, `ls`), file selection (`zap`, `chezip`, `cleanzip`), encoding (`zip`), and decoding (`unzip`).
-- **Audio Preview (`zip -l`):** Uses `pyttsx3` to synthesize a spoken `.aiff` sample of random `"zip"`/`"zap"` blocks from your encoded file.
-- **Live Progress & Stats:** Displays an 8-checkpoint progress bar (`12.5%` → `100%`) along with total `zip`, `zap`, and character counts.
-
----
-
-## How It Works
-
-```mermaid
-flowchart LR
-    A["Original File\n(bytes 0..255)"] --> B["zip_ids()\nKey-shuffled byte → ID"]
-    B --> C["zipper()\n5-char type header +\n(ID + 1) 'zip'/'zap' + '|'"]
-    C --> D[".zipzip File\n(67 zips per line)"]
-    D --> E["un_zipzip()\nRead header &\n(len(block) // 3) - 1"]
-    E --> F["Recovered File\n(100% identical)"]
-```
-
-1. **Key & Byte Mapping (`zip_ids`):** Generates a random 6-character hex key (or uses a provided one) to seed a deterministic shuffle of all 256 possible byte values (`0`–`255`).
-2. **File-Type Header (`zip_file_type`):** Prepends a unique 5-letter identifier (made of `z`, `i`, `p`, `a`) followed by `|` so the decoder can restore the file extension automatically.
-3. **Encoding (`zipper`):**
-   - Each mapped ID `N` becomes `N` random repetitions of `"zip"` (80% probability) or `"zap"` (20% probability), always ending with `"zip|"`.
-   - Every **67 blocks**, a newline (`\n`) is inserted to keep the `.zipzip` file neatly formatted.
-   - Prints a live progress bar across 8 checkpoints (`12.5%` → `100%`).
-4. **Decoding (`un_zipzip`):**
-   - Strips line breaks and reads the leading 5-character header to determine the file extension.
-   - Because both `"zip"` and `"zap"` are exactly **3 characters** long, the randomness does not affect recovery.
-   - Recovers each ID using:
-     $$\text{ID} = \frac{\text{len(block)}}{3} - 1$$
-   - Reverses the key-shuffled mapping to restore the exact original bytes.
-
-### Visual Encoding Example
-
-| Mapped ID | Representation in `.zipzip`             | Block Length |
-| :-------: | :-------------------------------------- | :----------: |
-|    `0`    | `zip\|`                                 |     `3`      |
-|    `1`    | `zipzip\|` _(or `zapzip\|`)_            |     `6`      |
-|    `3`    | `zipzapzipzip\|`                        |     `12`     |
-|   `65`    | `zipzipzap...zip\|` _(66 tokens total)_ |    `198`     |
-
-### Supported File-Type Headers
-
-`.dir` _(folders archived via `tarfile`)_, `.txt`, `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.jpg`, `.png`, `.mp3`, `.mp4`, `.zip`, `.html`, `.css`, `.js`, `.py`, `.json` _(unlisted extensions default to `.txt`)_.
-
----
-
-## Installation
-
-Requires **Python 3.8+**. Clone the repository and install the package (using a virtual environment is recommended):
+Needs Python 3.8+.
 
 ```bash
 git clone https://github.com/Bimbot-afk/zipzip-storage.git
 cd zipzip-storage
 python -m venv venv
-source venv/bin/activate   # On Windows: venv\Scripts\activate
+source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -e .
 ```
 
----
+## Usage
 
-## Quick Start (Interactive CLI)
-
-Launch the interactive CLI from anywhere in your active environment:
+Run the CLI from your terminal:
 
 ```bash
 zipzip
 ```
 
-### Available Commands
+Commands inside the CLI:
 
-| Command       | Description                                                                 |
-| :------------ | :-------------------------------------------------------------------------- |
-| `ls`          | Lists files in the current directory with selection numbers (`1_file`, ...) |
-| `cd <folder>` | Changes the current working directory                                       |
-| `zap <num>`   | Selects a file by its number from `ls`                                      |
-| `chezip`      | Displays the currently selected file                                        |
-| `cleanzip`    | Clears the current file selection                                           |
-| `zip`         | Encodes the selected file or folder to `.zipzip` and prints the decryption key |
-| `zip -l`      | Encodes and generates a `.aiff` audio preview                                  |
-| `zip -r`      | Encodes and keeps the original file/folder (flags can be combined: `zip -l -r`) |
-| `unzip`       | Prompts for the decryption key and restores the selected `.zipzip` file/folder |
-| `unzip -r`    | Restores the file/folder and keeps the `.zipzip` file                          |
-| `help` / `?`  | Lists all available commands                                                |
-| `exitzip`     | Exits the CLI                                                               |
+- `ls` - list files and folders in the current directory with numbers
+- `cd <folder>` - move to another folder
+- `zap <number>` - select a file or folder from `ls`
+- `chezip` - check which file is currently selected
+- `cleanzip` - clear the current selection
+- `zip` - encode the selected file/folder to `.zipzip` and print the decryption key
+- `zip -l` - also generate a `.aiff` voice preview of random blocks
+- `zip -r` - keep the original file/folder instead of deleting it (you can combine flags like `zip -l -r`)
+- `unzip` - ask for the key and restore the selected `.zipzip` file/folder
+- `unzip -r` - keep the `.zipzip` file after restoring
+- `help` or `?` - show commands
+- `exitzip` - quit
 
-> [!WARNING]
-> By default, `zip` deletes the original file/folder after writing the `.zipzip` output, and `unzip` deletes the `.zipzip` file after restoring it (pass `-r` to keep them). Make sure to **save your decryption key**!
+Heads up: by default `zip` deletes the original file/folder and `unzip` deletes the `.zipzip` file once it finishes. Use `-r` if you want to keep them, and save the key it prints out because there is no way to recover the file without it.
 
-### Example Session
+### Quick example
 
 ```text
 >>> cd sample
-Current Folder: .../zip_zip/sample
+Current Folder: .../zipzip-storage/sample
 >>> ls
-1_pdf.pdf
-2_the-veredict.txt
-3_verity.jpg
+# 1 pdf.pdf
+# 2 the-veredict.txt
+# 3 verity.jpg
 >>> zap 2
-File .../zip_zip/sample/the-veredict.txt selected
->>> zip -l
+File .../zipzip-storage/sample/the-veredict.txt selected
+>>> zip -r
 12.5% ====
-25.0% ========
-37.5% ============
-50.0% ================
-62.5% ====================
-75.0% ========================
-87.5% ============================
+...
 100.0% ================================
 ZIP ZIP COMPLETE :D
-File successfully compressed to: .../zip_zip/sample/the-veredict.zipzip
+File successfully compressed to: .../zipzip-storage/sample/the-veredict.zipzip
 🔑 Decryption key (save this to unzip!): A3F91C
-Total zip: ...
-Total zap: ...
-Total characters: ...
 ```
 
-To restore the file later:
+To bring it back:
 
 ```text
 >>> ls
->>> zap <number_of_zipzip_file>
+>>> zap 4
 >>> unzip
 Enter the decryption key >>> A3F91C
-File successfully recovered to: .../zip_zip/sample/the-veredict.txt
+File successfully recovered to: .../zipzip-storage/sample/the-veredict.txt
 ```
 
----
+## Repo layout
 
-## Project Structure
-
-```text
-zip_zip/
-├── pyproject.toml              # Package metadata, dependencies & `zipzip` CLI script
-├── README.md
-├── sample/                     # Sample files for testing
-│   ├── pdf.pdf
-│   ├── the-veredict.txt
-│   └── verity.jpg
-└── zipzip_storage/
-    ├── __init__.py
-    ├── main.py                 # Interactive `cmd.Cmd` CLI (`zipzip`)
-    ├── encoder.py              # `zip_zip` class: key shuffling, header & encoding
-    ├── decoder.py              # `unzip_zip` class: header detection & decoding
-    ├── zip_listen.py           # `zip_listen` class: TTS audio preview (`.aiff`)
-    └── cutezip.py              # ANSI colors & ASCII banner helpers
-```
-
----
-
-<div align="center">
-  <sub>Made with lots of <code>zip</code> and a little bit of <code>zap</code></sub>
-</div>
-
-<3
+- `zipzip_storage/main.py` - interactive CLI (`cmd.Cmd`) and file/folder handling
+- `zipzip_storage/encoder.py` - byte shuffling, file-type header, and `zip`/`zap` encoding
+- `zipzip_storage/decoder.py` - header reading, key check, and decoding
+- `zipzip_storage/zip_listen.py` - TTS `.aiff` preview with `pyttsx3`
+- `zipzip_storage/cutezip.py` - terminal colors and ASCII banner
+- `sample/` - test files
